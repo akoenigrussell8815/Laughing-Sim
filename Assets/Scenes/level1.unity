@@ -1131,6 +1131,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1286861900}
   - component: {fileID: 1286861901}
+  - component: {fileID: 1286861902}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -1175,6 +1176,65 @@ MonoBehaviour:
   customLifeAnimation: {fileID: 0}
   lifeLossAnimTime: 1
   endScreen: {fileID: 0}
+--- !u!114 &1286861902
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1286861899}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 722fc108563f440f91f3aa2a26c4aa0a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LevelRules
+  levelTitle: "Homeroom"
+  objective: "Laugh it all out before anyone notices. Hold SPACE or the mouse button to keep a straight face whenever the teacher walks past."
+  goal: 0
+  introSeconds: 5
+  drainPerSecond: 1
+  holdPenalty: 1
+  timeLimit: 0
+  timeUpMessage: "You ran out of time."
+  holdOutSeconds: 75
+  riseWhileHolding: 8
+  burstResetTo: 50
+  timerLabel: "Time left"
+  monkeyEnabled: 0
+  monkeyMinDelay: 12
+  monkeyMaxDelay: 22
+  monkeyMinLaugh: 5
+  monkeyMaxLaugh: 12
+  monkeySpeed: 1.1
+  monkeyHeight: 0.45
+  monkeyScale: 3
+  monkeyCanBeShooed: 1
+  pacifierEnabled: 1
+  ndaEnabled: 0
+  powerUpMinDelay: 18
+  powerUpMaxDelay: 30
+  pacifierSeconds: 5
+  powerUpSpeed: 0.35
+  powerUpMinHeight: 0.5
+  powerUpMaxHeight: 0.7
+  powerUpScale: 2
+  backgroundRenderer: {fileID: 131222175}
+  background: {fileID: 0}
+  placeholderBackdrop: 0
+  monkeySprite: {fileID: 0}
+  pacifierSprite: {fileID: 0}
+  ndaSprite: {fileID: 0}
+  laughLoop: {fileID: 0}
+  pickupSound: {fileID: 0}
+  lifeLostSound: {fileID: 0}
+  shieldSound: {fileID: 0}
+  monkeySound: {fileID: 0}
+  shooSound: {fileID: 0}
+  winSound: {fileID: 0}
+  loseSound: {fileID: 0}
+  sfxVolume: 0.8
+  laughVolume: 0.3
+  usePlaceholderSounds: 1
 --- !u!1 &1378642492
 GameObject:
   m_ObjectHideFlags: 0

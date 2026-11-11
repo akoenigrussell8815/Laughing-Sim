@@ -23,11 +23,19 @@ public class GameManager : MonoBehaviour
     public float lifeLossAnimTime = 0.4f;
 
     [Header("End of level")]
-    [Tooltip("The LevelEndScreen that shows the lose and win panels")]
+    [Tooltip("Optional. Leave empty and the win and lose screens are built automatically.")]
     public LevelEndScreen endScreen;
 
+    [Header("Power-ups")]
+    [Tooltip("The most NDAs the player can hold at once")]
+    public int maxNdaCharges = 2;
+
     public bool GameOver { get; private set; }
+    public bool Paused { get; set; }
     public int LivesLeft { get { return livesLeft; } }
+
+    // NDAs the player is holding. Each one cancels one catch.
+    public int NdaCharges { get; private set; }
 
     private int livesLeft;
     private Camera cam;
@@ -35,10 +43,23 @@ public class GameManager : MonoBehaviour
     void Awake()
     {
         Instance = this;
-        livesLeft = lives.Length;
+        livesLeft = lives != null ? lives.Length : 0;
+        PlayerInput.ResetState();
 
         if (livesLeft == 0)
             Debug.LogWarning("GameManager: the Lives array is empty. Drag life, life (1), life (2) into it in the Inspector.");
+
+        // Every level needs rules, an end screen and a pause menu. Add any that aren't in the scene.
+        if (LevelRules.Instance == null && GetComponent<LevelRules>() == null)
+        {
+            LevelRules rules = gameObject.AddComponent<LevelRules>();
+            rules.ApplyDefaultsForLevel(GameProgress.CurrentLevelIndex());
+        }
+
+        if (endScreen == null) endScreen = GetComponent<LevelEndScreen>();
+        if (endScreen == null) endScreen = gameObject.AddComponent<LevelEndScreen>();
+
+        if (GetComponent<PauseMenu>() == null) gameObject.AddComponent<PauseMenu>();
     }
 
     void Start()
@@ -82,6 +103,24 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // --- Power-ups ---
+
+    public void AddNda()
+    {
+        NdaCharges = Mathf.Min(NdaCharges + 1, Mathf.Max(1, maxNdaCharges));
+    }
+
+    // Uses up one NDA if the player has one. Returns true if the catch was cancelled.
+    public bool TryUseNda()
+    {
+        if (GameOver || NdaCharges <= 0) return false;
+
+        NdaCharges--;
+        return true;
+    }
+
+    // --- Lives ---
+
     public void LoseLife()
     {
         if (GameOver || livesLeft <= 0) return;
@@ -89,22 +128,20 @@ public class GameManager : MonoBehaviour
         livesLeft--;
 
         GameObject lost = lives[livesLeft];   // the last remaining life
-        if (customLifeAnimation != null)
-            StartCoroutine(RunCustomLifeAnimation(lost));
-        else if (lifeLossAnimTime > 0f)
-            StartCoroutine(BuiltInLifeLostAnimation(lost));
-        else
-            lost.SetActive(false);
+        if (lost != null)
+        {
+            if (customLifeAnimation != null)
+                StartCoroutine(RunCustomLifeAnimation(lost));
+            else if (lifeLossAnimTime > 0f)
+                StartCoroutine(BuiltInLifeLostAnimation(lost));
+            else
+                lost.SetActive(false);
+        }
 
+        LevelRules.PlaySfx(LevelRules.Sfx.LifeLost);
         Debug.Log("Life lost. Lives left: " + livesLeft);
 
-        if (livesLeft <= 0)
-        {
-            GameOver = true;
-            Debug.Log("Lose");
-
-            if (endScreen != null) endScreen.ShowLose();
-        }
+        if (livesLeft <= 0) Lose("You got caught laughing.");
     }
 
     // Plays your animation, then hides the life
@@ -138,6 +175,20 @@ public class GameManager : MonoBehaviour
         t.localScale = baseScale;   // back to normal so it is ready if the scene restarts
     }
 
+    // --- Ending the level ---
+
+    // Ends the level as a loss. The reason is shown on the lose screen.
+    public void Lose(string reason)
+    {
+        if (GameOver) return;
+
+        GameOver = true;
+        Debug.Log("Lose: " + reason);
+
+        LevelRules.PlaySfx(LevelRules.Sfx.Lose);
+        if (endScreen != null) endScreen.ShowLose(reason);
+    }
+
     public void Win()
     {
         if (GameOver) return;
@@ -150,6 +201,7 @@ public class GameManager : MonoBehaviour
 
         GameProgress.SaveStars(GameProgress.CurrentLevelIndex(), stars);
 
+        LevelRules.PlaySfx(LevelRules.Sfx.Win);
         if (endScreen != null) endScreen.ShowWin(stars);
     }
 }

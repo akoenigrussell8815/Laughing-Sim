@@ -862,7 +862,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2349fd27f53841a49b18b48e8ee2c42a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LaughMeter
-  Meter: 100
+  Meter: 70
   maxMeter: 100
   fillImage: {fileID: 274428209}
   uiText: {fileID: 0}
@@ -1131,6 +1131,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1286861900}
   - component: {fileID: 1286861901}
+  - component: {fileID: 1286861902}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -1172,7 +1173,68 @@ MonoBehaviour:
   autoLayoutLives: 1
   margin: {x: 0.06, y: 0.06}
   gap: 0.04
+  customLifeAnimation: {fileID: 0}
   lifeLossAnimTime: 1
+  endScreen: {fileID: 0}
+--- !u!114 &1286861902
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1286861899}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 722fc108563f440f91f3aa2a26c4aa0a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LevelRules
+  levelTitle: "Test Day"
+  objective: "Calm down before the bell rings. Click the monkey to shoo it away, and click power-ups as they float past."
+  goal: 0
+  introSeconds: 5
+  drainPerSecond: 1
+  holdPenalty: 1
+  timeLimit: 120
+  timeUpMessage: "The bell rang and you were still giggling."
+  holdOutSeconds: 75
+  riseWhileHolding: 8
+  burstResetTo: 50
+  timerLabel: "Bell rings in"
+  monkeyEnabled: 1
+  monkeyMinDelay: 12
+  monkeyMaxDelay: 22
+  monkeyMinLaugh: 5
+  monkeyMaxLaugh: 12
+  monkeySpeed: 1.1
+  monkeyHeight: 0.45
+  monkeyScale: 3
+  monkeyCanBeShooed: 1
+  pacifierEnabled: 1
+  ndaEnabled: 1
+  powerUpMinDelay: 14
+  powerUpMaxDelay: 24
+  pacifierSeconds: 5
+  powerUpSpeed: 0.35
+  powerUpMinHeight: 0.5
+  powerUpMaxHeight: 0.7
+  powerUpScale: 2
+  backgroundRenderer: {fileID: 131222175}
+  background: {fileID: 0}
+  placeholderBackdrop: 1
+  monkeySprite: {fileID: 0}
+  pacifierSprite: {fileID: 0}
+  ndaSprite: {fileID: 0}
+  laughLoop: {fileID: 0}
+  pickupSound: {fileID: 0}
+  lifeLostSound: {fileID: 0}
+  shieldSound: {fileID: 0}
+  monkeySound: {fileID: 0}
+  shooSound: {fileID: 0}
+  winSound: {fileID: 0}
+  loseSound: {fileID: 0}
+  sfxVolume: 0.8
+  laughVolume: 0.3
+  usePlaceholderSounds: 1
 --- !u!1 &1378642492
 GameObject:
   m_ObjectHideFlags: 0
@@ -1400,13 +1462,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a3632cc5508b26540b4c20f7a5136d88, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
-  speed: 0.6
-  turnChancePerSecond: 0.15
+  speed: 0.75
+  turnChancePerSecond: 0.2
   startSide: 0
   offscreenDistance: 1
-  pauseChancePerSecond: 0.1
+  pauseChancePerSecond: 0.12
   minPauseTime: 0.5
-  maxPauseTime: 10
+  maxPauseTime: 4
   pauseOnlyOnScreen: 1
   invertFacing: 1
   bobHeight: 0.03
@@ -1416,12 +1478,18 @@ MonoBehaviour:
   playOnEachStep: 0
   muteWhenOffscreen: 1
   audioSource: {fileID: 0}
+  useDoppler: 1
+  hearingRange: 0.6
+  farVolume: 0.1
+  pitchShift: 0.25
+  pitchSmoothing: 6
   playerX: 0
-  watchZone: 0.2
+  watchZone: 0.3
   fitToScreen: 1
   screenHeightFraction: 0.72
   snapToWholeScale: 1
   bottomOffset: 0
+  customAnimation: {fileID: 0}
   catchReactionTime: 0.6
   flashColor: {r: 1, g: 0.35, b: 0.35, a: 1}
   popAmount: 0.08
@@ -1480,7 +1548,7 @@ SpriteRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 57a55ff439b9bc14b9566ff8ff65c8d4, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.78, g: 0.88, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0

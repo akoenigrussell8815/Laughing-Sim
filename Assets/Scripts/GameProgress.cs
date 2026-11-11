@@ -8,7 +8,10 @@ using UnityEngine.SceneManagement;
 public static class GameProgress
 {
     public const string MenuScene = "MainMenu";
-    public static readonly string[] LevelScenes = { "Level1", "Level2", "Level3" };
+    // Scene names exactly as the files are named in Assets/Scenes (matching ignores upper/lower case)
+    public static readonly string[] LevelScenes = { "level1", "level2", "level3" };
+    // Names shown at the start of each level
+    public static readonly string[] LevelNames = { "Homeroom", "Test Day", "Hostage Situation" };
     public const int MaxStars = 3;
 
     // Set to true while testing to unlock every level
@@ -17,6 +20,12 @@ public static class GameProgress
     static string Key(int levelIndex)
     {
         return "Stars_Level" + (levelIndex + 1);
+    }
+
+    public static string LevelName(int levelIndex)
+    {
+        if (levelIndex < 0 || levelIndex >= LevelNames.Length) return "";
+        return LevelNames[levelIndex];
     }
 
     // Stars earned on a level (0 = not completed yet)
@@ -48,7 +57,15 @@ public static class GameProgress
     // Which level the current scene is (0, 1, 2), or -1 if it isn't a level scene
     public static int CurrentLevelIndex()
     {
-        return Array.IndexOf(LevelScenes, SceneManager.GetActiveScene().name);
+        string current = SceneManager.GetActiveScene().name;
+
+        for (int i = 0; i < LevelScenes.Length; i++)
+        {
+            if (string.Equals(LevelScenes[i], current, StringComparison.OrdinalIgnoreCase))
+                return i;
+        }
+
+        return -1;
     }
 
     public static bool HasNextLevel(int levelIndex)
@@ -56,23 +73,41 @@ public static class GameProgress
         return levelIndex >= 0 && levelIndex + 1 < LevelScenes.Length;
     }
 
+    // The first level that hasn't been finished yet (level 1 again once everything is done)
+    public static int NextUnfinishedLevel()
+    {
+        for (int i = 0; i < LevelScenes.Length; i++)
+        {
+            if (GetStars(i) == 0) return i;
+        }
+
+        return 0;
+    }
+
+    // Scenes always start unpaused and with sound on
+    static void Unpause()
+    {
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+    }
+
     public static void LoadLevel(int levelIndex)
     {
         if (levelIndex < 0 || levelIndex >= LevelScenes.Length) return;
 
-        Time.timeScale = 1f;
+        Unpause();
         SceneManager.LoadScene(LevelScenes[levelIndex]);
     }
 
     public static void ReloadCurrent()
     {
-        Time.timeScale = 1f;
+        Unpause();
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     public static void LoadMenu()
     {
-        Time.timeScale = 1f;
+        Unpause();
         SceneManager.LoadScene(MenuScene);
     }
 

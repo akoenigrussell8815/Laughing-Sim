@@ -79,6 +79,10 @@ public class Enemy : MonoBehaviour
     public float catchReactionTime = 0.6f;
     [Tooltip("Built-in reaction: the enemy blinks between his normal color and this one")]
     public Color flashColor = new Color(1f, 0.35f, 0.35f);
+    [Tooltip("Optional: a sprite of him facing the player, shown while the built-in reaction plays")]
+    public Sprite caughtSprite;
+    [Tooltip("He blinks this color when an NDA stops him from saying anything")]
+    public Color silencedColor = new Color(0.45f, 0.7f, 1f);
     [Tooltip("Built-in reaction: how much the enemy swells at the middle (0.08 = 8%)")]
     public float popAmount = 0.08f;
     [Tooltip("Optional: the player object (a sprite or a UI image) that shakes when caught")]
@@ -89,6 +93,8 @@ public class Enemy : MonoBehaviour
     public Animator enemyAnimator;
     public Animator playerAnimator;
     public string caughtTrigger = "Caught";
+
+    public static Enemy Instance { get; private set; }
 
     // --- Things custom animations can use ---
 
@@ -107,6 +113,7 @@ public class Enemy : MonoBehaviour
     private float bobTime = 0f;
     private float bobOffset = 0f;
     private Color baseColor = Color.white;
+    private Sprite normalSprite;
     private Vector3 playerHome;
 
     private float previousDist = 0f;
@@ -122,11 +129,20 @@ public class Enemy : MonoBehaviour
     // The enemy can only catch the player after it has been outside the zone at least once.
     private bool armed = false;
 
+    void Awake()
+    {
+        Instance = this;
+    }
+
     void Start()
     {
         cam = Camera.main;
         sprite = GetComponentInChildren<SpriteRenderer>();
-        if (sprite != null) baseColor = sprite.color;
+        if (sprite != null)
+        {
+            baseColor = sprite.color;
+            normalSprite = sprite.sprite;
+        }
         if (playerVisual != null) playerHome = playerVisual.localPosition;
 
         SetUpAudio();
@@ -149,6 +165,13 @@ public class Enemy : MonoBehaviour
 
         audioSource.playOnAwake = false;
         audioSource.spatialBlend = 0f;   // plain 2D sound
+
+        // No walking sound assigned: use the placeholder footstep, one per step
+        if (walkSound == null && LevelRules.Instance != null && LevelRules.Instance.usePlaceholderSounds)
+        {
+            walkSound = PlaceholderAudio.Step;
+            playOnEachStep = true;
+        }
     }
 
     // Puts the enemy just off screen on the chosen side, walking inward
@@ -168,7 +191,7 @@ public class Enemy : MonoBehaviour
 
     void Update()
     {
-        if (GameManager.Instance != null && GameManager.Instance.GameOver)
+        if (GameManager.Instance != null && (GameManager.Instance.GameOver || GameManager.Instance.Paused))
         {
             StopLoopSound();
             return;
@@ -224,25 +247,37 @@ public class Enemy : MonoBehaviour
         facingSign = (direction > 0) ? 1f : -1f;
         if (invertFacing) facingSign = -facingSign;
 
-        // Passing in front of the player without spacebar held = caught
+        // Passing in front of the player while they aren't holding it in (and have no pacifier) = caught
         bool inZone = Mathf.Abs(pos.x - playerX) <= watchZone;
         if (!inZone) armed = true;
 
-        if (!exitingAfterCatch && armed && inZone && !PlayerInput.LaughHeld)
+        if (!exitingAfterCatch && armed && inZone && !PlayerInput.IsSafe)
         {
             armed = false;
             exitingAfterCatch = true;
             pauseTimer = 0f;   // stop pausing and walk off screen
-            Debug.Log("Enemy caught the player at x = " + pos.x);
 
             StopAllCoroutines();   // cancel any reaction still running
             ResetLook();
-            StartCoroutine(CatchReaction());
 
-            if (GameManager.Instance != null)
-                GameManager.Instance.LoseLife();
+            if (GameManager.Instance != null && GameManager.Instance.TryUseNda())
+            {
+                // An NDA: he saw it, but he can't say a word. No life is lost.
+                Debug.Log("Enemy was silenced by an NDA at x = " + pos.x);
+                LevelHUD.Popup("NDA! He can't say a word.");
+                LevelRules.PlaySfx(LevelRules.Sfx.Shield);
+                StartCoroutine(SilencedReaction());
+            }
             else
-                Debug.LogWarning("Enemy: no GameManager found in the scene. Add the GameManager script to an empty GameObject.");
+            {
+                Debug.Log("Enemy caught the player at x = " + pos.x);
+                StartCoroutine(CatchReaction());
+
+                if (GameManager.Instance != null)
+                    GameManager.Instance.LoseLife();
+                else
+                    Debug.LogWarning("Enemy: no GameManager found in the scene. Add the GameManager script to an empty GameObject.");
+            }
         }
 
         // Turn around once he is far enough past the screen edge
@@ -396,9 +431,32 @@ public class Enemy : MonoBehaviour
         if (playerVisual != null) StartCoroutine(ShakePlayer());
 
         if (customAnimation != null)
+        {
             yield return StartCoroutine(customAnimation.Play(this));
+        }
         else
+        {
+            // Turn to face the player, if a sprite for that was provided
+            if (caughtSprite != null && sprite != null) sprite.sprite = caughtSprite;
             yield return StartCoroutine(DefaultEnemyReaction());
+        }
+
+        ResetLook();
+    }
+
+    // An NDA stopped him: he blinks blue and walks off without costing a life
+    IEnumerator SilencedReaction()
+    {
+        float t = 0f;
+        while (t < catchReactionTime)
+        {
+            t += Time.deltaTime;
+
+            if (sprite != null)
+                sprite.color = (Mathf.FloorToInt(t / 0.08f) % 2 == 0) ? silencedColor : baseColor;
+
+            yield return null;
+        }
 
         ResetLook();
     }
@@ -441,6 +499,7 @@ public class Enemy : MonoBehaviour
     void ResetLook()
     {
         if (sprite != null) sprite.color = baseColor;
+        if (sprite != null && caughtSprite != null && normalSprite != null && sprite.sprite == caughtSprite) sprite.sprite = normalSprite;
         ScaleMultiplier = 1f;
         if (playerVisual != null) playerVisual.localPosition = playerHome;
     }
